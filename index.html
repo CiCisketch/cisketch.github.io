@@ -49,6 +49,17 @@ nav a:hover,nav a:focus-visible{color:var(--ink)}
 .proc h3{margin:16px 0 4px;font-size:17px}
 .proc p{margin:0;color:var(--mute);font-size:15px}
 .proc .n{color:var(--acc);font-weight:600}
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:clamp(12px,2vw,24px)}
+@media(min-width:700px){.vids{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.vids .frame{position:relative;aspect-ratio:9/16;box-shadow:none}
+.vids button{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:#000;cursor:pointer}
+@media(min-width:700px){.vids{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.vids iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vids .play{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:var(--acc);display:grid;place-items:center}
+.vids .play::after{content:"";margin-left:5px;border:solid transparent;border-width:12px 0 12px 19px;border-left-color:#fff}
+.vids h3{margin:14px 0 0;font-size:16px}
+.vids h3 a{text-decoration:none}
+.vids h3 a:hover{text-decoration:underline}
 .reel{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,72px);align-items:center}
 .reel .frame{aspect-ratio:9/16;max-width:380px;width:100%;justify-self:center}
 .big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:32px}
@@ -70,7 +81,7 @@ dialog button{position:fixed;top:16px;right:16px;min-width:44px;min-height:44px;
 </style>
 </head>
 <body>
-<nav><div class="wrap"><b>Cisketch</b><a href="#work">Work</a><a href="#process">Process</a><a href="#reel">Reel</a><a href="#follow">Follow</a></div></nav>
+<nav><div class="wrap"><b>Cisketch</b><a href="#work">Work</a><a href="#process">Process</a><a href="#mha" id="mhaNav" hidden>My Hero Academia</a><a href="#reel">Reel</a><a href="#follow">Follow</a></div></nav>
 
 <header class="band"><div class="wrap hero">
   <div>
@@ -90,6 +101,11 @@ dialog button{position:fixed;top:16px;right:16px;min-width:44px;min-height:44px;
 <section id="process" class="band"><div class="wrap">
   <div class="head"><div><h2>Process</h2><p class="sub">Every piece starts on a blank page. Here is how a portrait comes together.</p></div></div>
   <div class="proc" id="proc"></div>
+</div></section>
+
+<section id="mha" class="band" hidden><div class="wrap">
+  <div class="head"><div><h2>My Hero Academia</h2><p class="sub">Every character drawn so far. Tap a video to play it here.</p></div></div>
+  <div class="vids" id="mhaVids"></div>
 </div></section>
 
 <section id="reel" class="band paper"><div class="wrap reel">
@@ -114,11 +130,16 @@ dialog button{position:fixed;top:16px;right:16px;min-width:44px;min-height:44px;
 {
 /* Edit handles here: put the full profile link in url. Leave url empty to show "coming soon". */
 const platforms=[
-  {name:'TikTok',url:'https://www.tiktok.com/@ciscodoessketch'},
+  {name:'TikTok',url:'https://www.tiktok.com/@cisketch'},
   {name:'Instagram',url:'https://www.instagram.com/cisketch_/'},
   {name:'YouTube',url:'https://www.youtube.com/@Cisketch'},
   {name:'Facebook',url:'https://www.facebook.com/profile.php?id=61592083921336'},
   {name:'Pinterest',url:'https://pin.it/54TTAafku'}
+];
+/* My Hero Academia playlist: one line per YouTube video, in playing order.
+   url can be a Shorts, watch or youtu.be link. The section stays hidden while the list is empty.
+   Example: {t:'Izuku Midoriya',url:'https://www.youtube.com/shorts/VIDEO_ID'}, */
+const mha=[
 ];
 const works=[
   {src:'bafe.jpg',t:'Portrait in graphite',d:'Pencil on sketchbook paper'},
@@ -141,6 +162,14 @@ document.getElementById('bigLinks').innerHTML=platforms.map(p=>p.url
   : `<div>${esc(p.name)} <small>Link coming soon</small></div>`).join('');
 document.getElementById('gallery').innerHTML=works.map((w,i)=>`<figure><img src="${w.src}" alt="${esc(w.t)}" data-i="${i}" loading="lazy"><figcaption>${esc(w.t)}<small>${esc(w.d)}</small></figcaption></figure>`).join('');
 document.getElementById('proc').innerHTML=steps.map((s,i)=>`<div><div class="frame"><video src="${s.v}" poster="${s.p}" autoplay muted loop playsinline aria-label="${esc(s.h)}"></video></div><h3><span class="n">Step ${i+1}</span> · ${esc(s.h)}</h3><p>${esc(s.d)}</p></div>`).join('');
+const ytId=u=>(String(u).match(/(?:shorts\/|embed\/|live\/|youtu\.be\/|[?&]v=)([\w-]{11})(?![\w-])/)||[])[1];
+const vids=mha.map(v=>({...v,id:ytId(v.url)})).filter(v=>v.id);
+if(vids.length){
+  document.getElementById('mha').hidden=document.getElementById('mhaNav').hidden=false;
+  const box=document.getElementById('mhaVids');
+  box.innerHTML=vids.map(v=>`<div><div class="frame"><button data-id="${v.id}" aria-label="Play ${esc(v.t)}"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy"><span class="play"></span></button></div><h3><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.t)}</a></h3></div>`).join('');
+  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=document.createElement('iframe');f.src=`https://www.youtube-nocookie.com/embed/${b.dataset.id}?autoplay=1&playsinline=1&rel=0`;f.title=b.getAttribute('aria-label').slice(5);f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';b.replaceWith(f);f.focus()});
+}
 const dlg=document.getElementById('zoom'),zi=document.getElementById('zoomImg');
 document.getElementById('gallery').addEventListener('click',e=>{const im=e.target.closest('img');if(!im)return;zi.src=im.src;zi.alt=im.alt;try{dlg.showModal()}catch(_){}});
 document.getElementById('close').addEventListener('click',()=>dlg.close());
